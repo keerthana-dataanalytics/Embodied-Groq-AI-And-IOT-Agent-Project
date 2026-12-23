@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Aether-8266 • Embodied Groq AI</title>
+  <style>
+    :root {
+      --bg: #090d16;
+      --card-bg: rgba(22, 30, 49, 0.7);
+      --card-border: rgba(99, 102, 241, 0.2);
+      --primary: #6366f1;
+      --primary-hover: #4f46e5;
+      --cyan: #06b6d4;
+      --text: #f8fafc;
+      --text-dim: #94a3b8;
+      --success: #10b981;
+      --danger: #ef4444;
+      --led-glow: #38bdf8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: radial-gradient(circle at 50% 0%, #1e1b4b 0%, var(--bg) 60%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 16px;
+    }
+    .container {
+      width: 100%;
+      max-width: 760px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 18px;
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      backdrop-filter: blur(12px);
+    }
+    .logo-box { display: flex; align-items: center; gap: 10px; }
+    .pulse-dot {
+      width: 10px; height: 10px; border-radius: 50%;
+      background: var(--success);
+      box-shadow: 0 0 12px var(--success);
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.5; transform: scale(0.85); } }
+    h1 { font-size: 1.15rem; font-weight: 700; letter-spacing: -0.5px; }
+    .badge {
+      font-size: 0.75rem;
+      background: rgba(99, 102, 241, 0.2);
+      border: 1px solid var(--primary);
+      padding: 3px 8px;
+      border-radius: 20px;
+      color: #c7d2fe;
+    }
+    /* Hardware Telemetry Grid */
+    .telemetry-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 10px;
+    }
+    .metric-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      padding: 12px;
+      text-align: center;
+      backdrop-filter: blur(8px);
+    }
+    .metric-title { font-size: 0.75rem; color: var(--text-dim); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.5px; }
+    .metric-value { font-size: 1.15rem; font-weight: 700; color: var(--text); }
+    .led-indicator {
+      display: inline-block;
+      width: 12px; height: 12px;
+      border-radius: 50%;
+      background: #475569;
+      margin-right: 6px;
+      vertical-align: middle;
+      transition: all 0.3s ease;
+    }
+    .led-indicator.on {
+      background: var(--led-glow);
+      box-shadow: 0 0 16px var(--led-glow), 0 0 6px #fff;
+    }
+    /* Action Bar */
+    .controls-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      background: rgba(99, 102, 241, 0.15);
+      border: 1px solid var(--primary);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      font-weight: 600;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn:hover { background: var(--primary); transform: translateY(-1px); }
+    .btn-cyan { border-color: var(--cyan); background: rgba(6, 182, 212, 0.15); }
+    .btn-cyan:hover { background: var(--cyan); }
+    /* Chat Box */
+    .chat-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 18px;
+      display: flex;
+      flex-direction: column;
+      height: 440px;
+      backdrop-filter: blur(12px);
+      overflow: hidden;
+    }
+    .chat-messages {
+      flex: 1;
+      padding: 16px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .msg {
+      max-width: 82%;
+      padding: 10px 14px;
+      border-radius: 14px;
+      font-size: 0.92rem;
+      line-height: 1.45;
+      word-break: break-word;
+    }
+    .msg.user {
+      align-self: flex-end;
+      background: linear-gradient(135deg, var(--primary), var(--primary-hover));
+      color: #fff;
+      border-bottom-right-radius: 4px;
+    }
+    .msg.ai {
+      align-self: flex-start;
+      background: rgba(30, 41, 59, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.15);
+      color: var(--text);
+      border-bottom-left-radius: 4px;
+    }
+    .tool-tag {
+      display: inline-block;
+      background: rgba(6, 182, 212, 0.2);
+      border: 1px solid var(--cyan);
+      color: #67e8f9;
+      font-size: 0.72rem;
+      padding: 2px 7px;
+      border-radius: 6px;
+      margin-bottom: 4px;
+      font-family: monospace;
+    }
+    /* Input & Voice Controls */
+    .chat-input-bar {
+      padding: 12px;
+      background: rgba(15, 23, 42, 0.9);
+      border-top: 1px solid var(--card-border);
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .text-input {
+      flex: 1;
+      background: rgba(30, 41, 59, 0.6);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 12px;
+      padding: 10px 14px;
+      color: var(--text);
+      font-size: 0.92rem;
+      outline: none;
+    }
+    .text-input:focus { border-color: var(--primary); }
+    .send-btn {
+      background: var(--primary);
+      border: none;
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .send-btn:hover { background: var(--primary-hover); }
+    /* Settings panel */
+    details {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      padding: 10px 14px;
+      font-size: 0.85rem;
+    }
+    summary { cursor: pointer; color: var(--text-dim); font-weight: 600; }
+    .settings-body { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+    .setting-field { display: flex; flex-direction: column; gap: 4px; }
+    .setting-field label { color: var(--text-dim); font-size: 0.75rem; }
+    .setting-input {
+      background: rgba(15, 23, 42, 0.6);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 8px;
+      padding: 6px 10px;
+      color: var(--text);
+      font-size: 0.82rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="logo-box">
+        <div class="pulse-dot"></div>
+        <div>
+          <h1>Aether-8266</h1>
+          <span style="font-size: 0.72rem; color: var(--text-dim);">Embodied Agentic IoT Node</span>
+        </div>
+      </div>
+      <div style="display: flex; gap: 8px; align-items: center;">
+        <span class="badge" id="model-badge">Groq • gpt-oss-20b</span>
+        <button class="btn" id="voice-toggle" title="Toggle voice response" style="padding: 6px 10px;">🔊 Voice: ON</button>
+      </div>
+    </header>
+
+    <!-- Telemetry Bar -->
+    <div class="telemetry-grid">
+      <div class="metric-card">
+        <div class="metric-title">Built-in LED</div>
+        <div class="metric-value">
+          <span class="led-indicator" id="led-dot"></span>
+          <span id="led-text">OFF</span>
+        </div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-title">Free RAM</div>
+        <div class="metric-value" id="ram-text">-- KB</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-title">Uptime</div>
+        <div class="metric-value" id="uptime-text">--s</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-title">Wi-Fi IP</div>
+        <div class="metric-value" style="font-size: 0.9rem;" id="ip-text">--</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-title">Wi-Fi Signal</div>
+        <div class="metric-value" style="font-size: 0.95rem;" id="rssi-text">-- dBm</div>
+        <div style="font-size: 0.7rem; color: var(--text-dim); margin-top: 2px;" id="rssi-sub">--</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-title">Wi-Fi Speed</div>
+        <div class="metric-value" style="font-size: 0.92rem;" id="speed-text">-- Mbps</div>
+        <div style="font-size: 0.7rem; color: var(--text-dim); margin-top: 2px;" id="ping-text">Ping: -- ms</div>
+      </div>
+    </div>
+
+    <!-- Quick Manual Hardware Actions -->
+    <div class="controls-row">
+      <button class="btn" onclick="actuateLed('toggle')">💡 Toggle LED</button>
+      <button class="btn" onclick="actuateBlink(3)">⚡ Blink 3x</button>
+      <button class="btn btn-cyan" onclick="scanWifi()">📡 Scan Wi-Fi</button>
+      <button class="btn btn-cyan" id="speed-btn" onclick="runSpeedTest()">🚀 Speed Test</button>
+      <button class="btn" onclick="fetchTelemetry()">🔄 Refresh</button>
+    </div>
+
+    <!-- Chat Card -->
+    <div class="chat-card">
+      <div class="chat-messages" id="chat-messages">
+        <div class="msg ai">
+          👋 Hello! I am <strong>Aether</strong>, an autonomous AI agent embodied in this physical ESP8266EX microcontroller.
+          <br><br>
+          You can <strong>type below to talk to me</strong>. Ask me to toggle the blue light, blink, scan networks, measure Wi-Fi speed, or check my telemetry!
+        </div>
+      </div>
+      <div class="chat-input-bar">
+        <input type="text" class="text-input" id="chat-input" placeholder="Talk to ESP8266 or ask to toggle LED..." onkeydown="if(event.key==='Enter') sendUserMessage()">
+        <button class="send-btn" onclick="sendUserMessage()">Send</button>
+      </div>
+    </div>
+
+    <!-- Groq Configuration / Settings -->
+    <details>
+      <summary>⚙️ Agent & Groq API Settings</summary>
+      <div class="settings-body">
+        <div class="setting-field">
+          <label>Groq API Key:</label>
+          <input type="password" class="setting-input" id="cfg-key" placeholder="Using server .env key (or paste gsk_...)" value="">
+        </div>
+        <div class="setting-field">
+          <label>Model:</label>
+          <input type="text" class="setting-input" id="cfg-model" value="openai/gpt-oss-20b">
+        </div>
+        <button class="btn" style="align-self: flex-start;" onclick="saveConfig()">Save AI Settings</button>
+        <hr style="border: none; border-top: 1px solid var(--card-border); margin: 8px 0;">
+        <div class="setting-field">
+          <label>Connect to 2.4GHz Wi-Fi (Home Router / Mobile Hotspot):</label>
+          <input type="text" class="setting-input" id="wifi-ssid" placeholder="2.4GHz SSID" value="Ke_03_">
+          <input type="password" class="setting-input" id="wifi-pass" placeholder="Wi-Fi Password" value="123456789" style="margin-top: 4px;">
+        </div>
+        <button class="btn btn-cyan" style="align-self: flex-start;" onclick="connectWifi()">Connect Wi-Fi</button>
+      </div>
+    </details>
+  </div>
+
+  <script>
+    let voiceEnabled = true;
+    let conversationHistory = [];
+
+    // Hardware Tool System Prompt
+    const SYSTEM_PROMPT = `You are Aether, an embodied Agentic AI assistant physically inhabiting an ESP8266EX microcontroller node.
+You have direct hardware embodiment and physical actuation tools.
+
+When the user asks you to take an action or ask for hardware status, you MUST choose from these tool actions:
+- {"tool": "set_led", "state": "on"} : Turn the built-in blue LED ON.
+- {"tool": "set_led", "state": "off"} : Turn the built-in blue LED OFF.
+- {"tool": "blink_led", "count": 3} : Blink the LED a given number of times.
+- {"tool": "get_status"} : Query live hardware metrics (RAM, uptime, LED state, Wi-Fi signal).
+- {"tool": "scan_wifi"} : Scan 2.4GHz Wi-Fi networks around the board.
+- {"tool": "measure_wifi_speed"} : Measure Wi-Fi download/upload speed, ping latency, and signal strength (RSSI).
+
+FORMATTING RULE:
+If a physical action or hardware check is required, include the tool command in your response as a standalone JSON block:
+\`\`\`tool
+{"tool": "set_led", "state": "on"}
+\`\`\`
+Along with a friendly, conversational explanation. Keep answers concise because they may be spoken out loud.`;
+
+    // Voice toggle
+    document.getElementById('voice-toggle').addEventListener('click', () => {
+      voiceEnabled = !voiceEnabled;
+      document.getElementById('voice-toggle').textContent = voiceEnabled ? '🔊 Voice: ON' : '🔈 Voice: OFF';
+    });
+
+    function speakText(text) {
+      if (!voiceEnabled || !('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      // Strip markdown and JSON blocks for speech
+      const clean = text.replace(/```[\s\S]*?```/g, '').replace(/[*_#`]/g, '').trim();
+      if (!clean) return;
+      const utterance = new SpeechSynthesisUtterance(clean);
+      utterance.rate = 1.05;
+      utterance.pitch = 1.0;
+      window.speechSynthesis.speak(utterance);
+    }
+
+    // Telemetry Poller
+    async function fetchTelemetry() {
+      try {
+        const res = await fetch('/api/status');
+        const data = await res.json();
+        updateUI(data);
+      } catch (e) {
+        console.warn('Telemetry fetch error:', e);
+      }
+    }
+
+    function updateUI(data) {
+      if (data.led !== undefined) {
+        const isOn = data.led === 1;
+        document.getElementById('led-dot').className = 'led-indicator' + (isOn ? ' on' : '');
+        document.getElementById('led-text').textContent = isOn ? 'ON' : 'OFF';
+      }
+      if (data.free_ram) {
+        document.getElementById('ram-text').textContent = (data.free_ram / 1024).toFixed(1) + ' KB';
+      }
+      if (data.uptime !== undefined) {
+        document.getElementById('uptime-text').textContent = data.uptime + 's';
+      }
+      if (data.ip) {
+        let ipDisplay = data.ip;
+        if (data.connected_wifi && data.sta_ip) {
+          ipDisplay = data.sta_ip + ' (Wi-Fi Online)';
+        } else if (data.ap_ip) {
+          ipDisplay = data.ap_ip + ' (Hotspot)';
+        }
+        document.getElementById('ip-text').textContent = ipDisplay;
+      }
+      if (data.rssi !== undefined && data.rssi !== null) {
+        const quality = data.signal_quality || (data.rssi >= -50 ? 'Excellent' : data.rssi >= -65 ? 'Good' : data.rssi >= -75 ? 'Fair' : 'Weak');
+        document.getElementById('rssi-text').textContent = `${data.rssi} dBm`;
+        document.getElementById('rssi-sub').textContent = data.ssid ? `${data.ssid} • ${quality}` : quality;
+      } else if (data.connected_wifi === false) {
+        document.getElementById('rssi-text').textContent = 'Hotspot AP';
+        document.getElementById('rssi-sub').textContent = 'Not on STA Wi-Fi';
+      }
+    }
+
+    // Hardware Actions
+    async function actuateLed(state) {
+      try {
+        const res = await fetch('/api/led?state=' + state);
+        const data = await res.json();
+        updateUI(data);
+        return data;
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    async function actuateBlink(count) {
+      try {
+        const res = await fetch('/api/blink?count=' + (count || 3));
+        const data = await res.json();
+        updateUI(data);
+        return data;
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    async function scanWifi() {
+      appendChatMessage('ai', 'Scanning 2.4 GHz channels for nearby networks...', '📡 Hardware: Wi-Fi Scanner');
+      try {
+        const res = await fetch('/api/scan');
+        const data = await res.json();
+        if (data.networks && data.networks.length > 0) {
+          let netList = 'Found ' + data.networks.length + ' networks:\\n' + data.networks.map(n => `• ${n.ssid} (${n.rssi} dBm, Ch ${n.channel})`).join('\\n');
+          appendChatMessage('ai', netList);
+        } else {
+          appendChatMessage('ai', 'No Wi-Fi networks found or scan timed out.');
+        }
+      } catch (e) {
+        appendChatMessage('ai', 'Error scanning Wi-Fi networks: ' + e.message);
+      }
+    }
+
+    async function runSpeedTest() {
+      const btn = document.getElementById('speed-btn');
+      const speedEl = document.getElementById('speed-text');
+      const pingEl = document.getElementById('ping-text');
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = '⏳ Testing...';
+      }
+      speedEl.textContent = 'Testing...';
+      pingEl.textContent = 'Measuring...';
+      const statusMsg = appendChatMessage('ai', 'Measuring Wi-Fi download, upload, ping latency, and ESP signal strength...', '🚀 Network: Wi-Fi Speed Test');
+
+      try {
+        const res = await fetch('/api/speedtest');
+        const data = await res.json();
+        updateUI(data);
+
+        if (data.mode === 'internet') {
+          if (data.offline || data.download_mbps === null) {
+            speedEl.textContent = 'Offline';
+            pingEl.textContent = `ESP: ${data.esp_ping_ms ?? '--'} ms`;
+            statusMsg.innerHTML = `<div class="tool-tag">🚀 Network: Wi-Fi Speed Test</div><br>⚠️ Internet speed test unreachable (${data.error || 'offline'}).<br>ESP RSSI: ${data.rssi !== null && data.rssi !== undefined ? data.rssi + ' dBm (' + (data.signal_quality || '') + ')' : 'N/A'}`;
+          } else {
+            speedEl.textContent = `↓${data.download_mbps} / ↑${data.upload_mbps} Mbps`;
+            pingEl.textContent = `Ping: ${data.ping_ms} ms`;
+            const sigStr = (data.rssi !== null && data.rssi !== undefined)
+              ? `${data.rssi} dBm (${data.signal_quality || ''})${data.ssid ? ' on ' + data.ssid : ''}`
+              : 'USB Bridge / Not connected to STA';
+            const summary = `Download: ${data.download_mbps} Mbps, Upload: ${data.upload_mbps} Mbps, Ping: ${data.ping_ms} ms. Signal: ${sigStr}.`;
+            statusMsg.innerHTML = `<div class="tool-tag">🚀 Network: Wi-Fi Speed Test</div><br><strong>Download:</strong> ${data.download_mbps} Mbps<br><strong>Upload:</strong> ${data.upload_mbps} Mbps<br><strong>Ping:</strong> ${data.ping_ms} ms<br><strong>ESP Wi-Fi Signal:</strong> ${sigStr}`;
+            speakText(`Wi-Fi speed test complete. Download ${data.download_mbps} megabits per second, upload ${data.upload_mbps} megabits per second, ping ${data.ping_ms} milliseconds.`);
+          }
+        } else {
+          // Standalone ESP mode: benchmark local browser <-> ESP8266 Wi-Fi link
+          const pings = [];
+          for (let i = 0; i < 3; i++) {
+            const t0 = performance.now();
+            await fetch('/api/status', { cache: 'no-store' });
+            pings.push(performance.now() - t0);
+          }
+          pings.sort((a, b) => a - b);
+          const pingMs = pings[1].toFixed(1);
+
+          const dlBytes = 65536;
+          const tDl0 = performance.now();
+          const dlRes = await fetch('/api/speed_down?bytes=' + dlBytes, { cache: 'no-store' });
+          const dlBuf = await dlRes.arrayBuffer();
+          const dlSec = Math.max((performance.now() - tDl0) / 1000, 0.001);
+          const dlMbps = ((dlBuf.byteLength * 8) / (dlSec * 1_000_000)).toFixed(2);
+
+          const ulBytes = 32768;
+          const ulPayload = new Uint8Array(ulBytes).fill(65);
+          const tUl0 = performance.now();
+          await fetch('/api/speed_up', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/octet-stream' },
+            body: ulPayload
+          });
+          const ulSec = Math.max((performance.now() - tUl0) / 1000, 0.001);
+          const ulMbps = ((ulBytes * 8) / (ulSec * 1_000_000)).toFixed(2);
+
+          speedEl.textContent = `↓${dlMbps} / ↑${ulMbps} Mbps`;
+          pingEl.textContent = `ESP Ping: ${pingMs} ms`;
+          const sigStr = (data.rssi !== null && data.rssi !== undefined)
+            ? `${data.rssi} dBm${data.ssid ? ' on ' + data.ssid : ''}`
+            : 'SoftAP Direct Link';
+          statusMsg.innerHTML = `<div class="tool-tag">🚀 ESP Local Wi-Fi Link Test</div><br><strong>Link Download:</strong> ${dlMbps} Mbps<br><strong>Link Upload:</strong> ${ulMbps} Mbps<br><strong>ESP Ping:</strong> ${pingMs} ms<br><strong>ESP Wi-Fi Signal:</strong> ${sigStr}`;
+          speakText(`Local Wi-Fi link test complete. Download ${dlMbps} megabits per second, upload ${ulMbps} megabits per second, ping ${pingMs} milliseconds.`);
+        }
+      } catch (e) {
+        speedEl.textContent = 'Error';
+        pingEl.textContent = 'Ping: -- ms';
+        statusMsg.innerHTML = `<div class="tool-tag">🚀 Network: Wi-Fi Speed Test</div><br>Error measuring Wi-Fi speed: ${e.message}`;
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = '🚀 Speed Test';
+        }
+      }
+    }
+
+    // Chat handling
+    function appendChatMessage(role, content, toolBadge) {
+      const box = document.getElementById('chat-messages');
+      const div = document.createElement('div');
+      div.className = 'msg ' + role;
+      let html = '';
+      if (toolBadge) {
+        html += `<div class="tool-tag">${toolBadge}</div><br>`;
+      }
+      html += content.replace(/\\n/g, '<br>');
+      div.innerHTML = html;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+      return div;
+    }
+
+    async function sendUserMessage() {
+      const input = document.getElementById('chat-input');
+      const query = input.value.trim();
+      if (!query) return;
+      input.value = '';
+
+      appendChatMessage('user', query);
+      conversationHistory.push({ role: 'user', content: query });
+
+      const aiMsgDiv = appendChatMessage('ai', 'Thinking with Groq...');
+
+      try {
+        const apiKey = document.getElementById('cfg-key').value.trim();
+        const model = document.getElementById('cfg-model').value.trim() || 'openai/gpt-oss-20b';
+
+        const messages = [
+          { role: 'system', content: SYSTEM_PROMPT },
+          ...conversationHistory.slice(-8)
+        ];
+
+        let response;
+        try {
+          response = await fetch('/api/chat', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              model: model,
+              messages: messages,
+              apiKey: apiKey
+            })
+          });
+          if (!response.ok && response.status === 404) {
+            throw new Error('Endpoint /api/chat not found, falling back to direct Groq');
+          }
+        } catch (bridgeErr) {
+          console.log('Bridge proxy not found or offline, trying direct Groq cloud...');
+          response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+            method: 'POST',
+            headers: {
+              'Authorization': 'Bearer ' + apiKey,
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+              model: model,
+              messages: messages
+            })
+          });
+        }
+
+        if (!response.ok) {
+          const err = await response.json();
+          throw new Error(err.error?.message || 'Groq request failed');
+        }
+
+        const data = await response.json();
+        const reply = data.choices[0].message.content;
+        conversationHistory.push({ role: 'assistant', content: reply });
+
+        // Tool parser & execution
+        let executedAction = null;
+        const toolMatch = reply.match(/\{[\s\S]*?"tool"\s*:\s*"([^"]+)"[\s\S]*?\}/);
+        if (toolMatch) {
+          try {
+            const toolCall = JSON.parse(toolMatch[0]);
+            executedAction = toolCall.tool;
+            if (toolCall.tool === 'set_led') {
+              await actuateLed(toolCall.state);
+            } else if (toolCall.tool === 'blink_led') {
+              await actuateBlink(toolCall.count || 3);
+            } else if (toolCall.tool === 'get_status') {
+              await fetchTelemetry();
+            } else if (toolCall.tool === 'scan_wifi') {
+              await scanWifi();
+            } else if (toolCall.tool === 'measure_wifi_speed') {
+              await runSpeedTest();
+            }
+          } catch (e) {
+            console.error('Failed to parse tool call', e);
+          }
+        }
+
+        // Render AI Message
+        const cleanContent = reply.replace(/\{[\s\S]*?"tool"[\s\S]*?\}/g, '').replace(/```tool[\s\S]*?```/g, '').replace(/tool\b/g, '').trim();
+        aiMsgDiv.innerHTML = '';
+        if (executedAction) {
+          aiMsgDiv.innerHTML += `<div class="tool-tag">⚡ Hardware Actuated: ${executedAction}</div><br>`;
+        }
+        aiMsgDiv.innerHTML += cleanContent.replace(/\\n/g, '<br>');
+
+      } catch (err) {
+        console.warn('Groq cloud unreachable, falling back to local hardware engine:', err);
+        // Smart Local Offline Fallback Engine
+        const q = query.toLowerCase();
+        let fallbackHandled = false;
+        let localAction = null;
+        let localReply = "";
+
+        if (q.includes('on') || q.includes('light on') || q.includes('turn on')) {
+          await actuateLed('on');
+          localAction = 'set_led: ON';
+          localReply = "⚡ [Local Node]: I've turned the blue LED ON!";
+          fallbackHandled = true;
+        } else if (q.includes('off') || q.includes('light off') || q.includes('turn off')) {
+          await actuateLed('off');
+          localAction = 'set_led: OFF';
+          localReply = "⚡ [Local Node]: I've turned the blue LED OFF!";
+          fallbackHandled = true;
+        } else if (q.includes('blink') || q.includes('flash')) {
+          await actuateBlink(3);
+          localAction = 'blink_led: 3x';
+          localReply = "⚡ [Local Node]: I blinked the blue LED 3 times!";
+          fallbackHandled = true;
+        } else if (q.includes('toggle')) {
+          await actuateLed('toggle');
+          localAction = 'toggle_led';
+          localReply = "⚡ [Local Node]: Toggled the blue LED state!";
+          fallbackHandled = true;
+        } else if (q.includes('status') || q.includes('ram') || q.includes('memory') || q.includes('uptime')) {
+          await fetchTelemetry();
+          localAction = 'get_status';
+          localReply = `⚡ [Local Node]: Status checked! Free RAM: ${document.getElementById('ram-text').textContent}, Uptime: ${document.getElementById('uptime-text').textContent}.`;
+          fallbackHandled = true;
+        } else if (q.includes('speed') || q.includes('bandwidth') || q.includes('mbps') || q.includes('ping') || q.includes('signal') || q.includes('rssi')) {
+          await runSpeedTest();
+          localAction = 'measure_wifi_speed';
+          localReply = `⚡ [Local Node]: Wi-Fi speed test finished (${document.getElementById('speed-text').textContent}, ${document.getElementById('ping-text').textContent}).`;
+          fallbackHandled = true;
+        } else if (q.includes('scan') || q.includes('wifi')) {
+          await scanWifi();
+          localAction = 'scan_wifi';
+          localReply = "⚡ [Local Node]: Scanning nearby Wi-Fi networks...";
+          fallbackHandled = true;
+        }
+
+        if (fallbackHandled) {
+          aiMsgDiv.innerHTML = `<div class="tool-tag" style="background: rgba(234, 179, 8, 0.2); border-color: #eab308; color: #fde047;">⚡ Offline Execution: ${localAction}</div><br>${localReply}<br><br><span style="font-size: 0.72rem; color: #94a3b8;">(Groq cloud was unreachable on this offline hotspot, so command was executed directly on hardware).</span>`;
+          speakText(localReply);
+          fetchTelemetry();
+        } else {
+          aiMsgDiv.innerHTML = `
+            <div style="color: #f87171; font-weight: bold; margin-bottom: 6px;">⚠️ Groq Cloud Unreachable (${err.message})</div>
+            <div style="font-size: 0.8rem; color: #cbd5e1; line-height: 1.45;">
+              <strong>Cause:</strong> Your tablet is connected to the offline <em>ESP8266-AI-Agent</em> hotspot which has no internet uplink.<br><br>
+              <strong>Solutions:</strong><br>
+              1. <em>Direct Hardware Commands (Works Offline):</em> Type <strong>"turn on LED"</strong>, <strong>"turn off LED"</strong>, <strong>"blink"</strong>, or <strong>"status"</strong>.<br>
+              2. <em>Full AI Cloud Chat:</em> Connect both your ESP8266 and tablet to your 2.4GHz Wi-Fi / phone hotspot in the Settings box below!
+            </div>
+          `;
+        }
+      }
+    }
+
+    function saveConfig() {
+      localStorage.setItem('groq_key', document.getElementById('cfg-key').value);
+      localStorage.setItem('groq_model', document.getElementById('cfg-model').value);
+      alert('Settings saved!');
+    }
+
+    async function connectWifi() {
+      const ssid = document.getElementById('wifi-ssid').value.trim();
+      const pass = document.getElementById('wifi-pass').value;
+      if (!ssid) { alert('Please enter Wi-Fi SSID'); return; }
+      try {
+        appendChatMessage('ai', `Connecting ESP8266 to Wi-Fi "${ssid}"...`, '📡 Network');
+        const res = await fetch(`/api/connect?ssid=${encodeURIComponent(ssid)}&password=${encodeURIComponent(pass)}`);
+        const data = await res.json();
+        alert('Connecting! The ESP8266 will attempt to connect. Check telemetry for the new IP address in a few seconds.');
+      } catch (e) {
+        alert('Connection request sent: ' + e.message);
+      }
+    }
+
+    // Auto-load config & start telemetry loop
+    window.addEventListener('load', () => {
+      const savedKey = localStorage.getItem('groq_key');
+      if (savedKey) document.getElementById('cfg-key').value = savedKey;
+      const savedModel = localStorage.getItem('groq_model');
+      if (savedModel) document.getElementById('cfg-model').value = savedModel;
+      fetchTelemetry();
+      setInterval(fetchTelemetry, 3000);
+    });
+  </script>
+</body>
+</html>

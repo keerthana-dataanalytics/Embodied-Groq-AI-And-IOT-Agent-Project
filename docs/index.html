@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Aether-8266 • Embodied Groq AI & IoT Control Webpage</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="logo-box">
+        <div class="pulse-dot" id="conn-dot"></div>
+        <div>
+          <h1>Aether-8266</h1>
+          <span class="subtitle">Embodied Groq AI &amp; ESP8266 IoT Control Webpage</span>
+        </div>
+      </div>
+      <div class="header-actions">
+        <span class="badge" id="mode-badge">Demo Simulator</span>
+        <button class="btn" id="voice-toggle" title="Toggle voice output">🔊 Voice: ON</button>
+      </div>
+    </header>
+
+    <!-- Live Hardware Telemetry -->
+    <section class="telemetry-grid" aria-label="Hardware Telemetry">
+      <div class="metric-card">
+        <div class="metric-title">Built-in LED</div>
+        <div class="metric-value">
+          <span class="led-indicator" id="led-dot"></span>
+          <span id="led-text">OFF</span>
+        </div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-title">Free RAM</div>
+        <div class="metric-value" id="ram-text">25.8 KB</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-title">Uptime</div>
+        <div class="metric-value" id="uptime-text">0s</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-title">Node IP</div>
+        <div class="metric-value small" id="ip-text">Demo Mode</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-title">Wi-Fi Signal</div>
+        <div class="metric-value small" id="rssi-text">-48 dBm</div>
+        <div class="metric-sub" id="rssi-sub">Ke_03_ • Excellent</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-title">Wi-Fi Speed</div>
+        <div class="metric-value small" id="speed-text">-- Mbps</div>
+        <div class="metric-sub" id="ping-text">Ping: -- ms</div>
+      </div>
+    </section>
+
+    <!-- Quick Hardware Controls -->
+    <section class="controls-row" aria-label="Hardware Controls">
+      <button class="btn" id="btn-toggle">💡 Toggle LED</button>
+      <button class="btn" id="btn-blink">⚡ Blink 3x</button>
+      <button class="btn btn-cyan" id="btn-scan">📡 Scan Wi-Fi</button>
+      <button class="btn btn-cyan" id="btn-speed">🚀 Speed Test</button>
+      <button class="btn" id="btn-refresh">🔄 Refresh</button>
+    </section>
+
+    <!-- Conversational AI & Command Chat -->
+    <main class="chat-card">
+      <div class="chat-messages" id="chat-messages">
+        <div class="msg ai">
+          👋 Welcome to <strong>Aether-8266</strong>! This project combines <strong>Groq AI</strong> with an <strong>ESP8266 MicroPython IoT node</strong> to control physical hardware using simple English commands.
+          <br><br>
+          Try commands like <em>"turn on the LED"</em>, <em>"blink 4 times"</em>, <em>"scan Wi-Fi"</em>, <em>"check status"</em>, or <em>"measure Wi-Fi speed"</em>.
+        </div>
+      </div>
+      <div class="chat-input-bar">
+        <input type="text" class="text-input" id="chat-input" placeholder="Ask Aether in simple English (e.g., Turn on LED, Blink 3 times)...">
+        <button class="send-btn" id="btn-send">Send</button>
+      </div>
+    </main>
+
+    <!-- Connection & API Configuration -->
+    <details>
+      <summary>⚙️ Hardware Endpoint &amp; Groq AI Settings</summary>
+      <div class="settings-body">
+        <div class="setting-field">
+          <label for="cfg-endpoint">Bridge Server / ESP8266 Base URL (leave empty for Demo Simulator):</label>
+          <input type="text" class="setting-input" id="cfg-endpoint" placeholder="http://localhost:5000 or http://10.205.253.47">
+        </div>
+        <div class="setting-field">
+          <label for="cfg-key">Groq API Key (optional when Bridge Server .env is configured):</label>
+          <input type="password" class="setting-input" id="cfg-key" placeholder="gsk_...">
+        </div>
+        <div class="setting-field">
+          <label for="cfg-model">Groq Model:</label>
+          <input type="text" class="setting-input" id="cfg-model" value="openai/gpt-oss-20b">
+        </div>
+        <div class="controls-row">
+          <button class="btn" id="btn-save">Save &amp; Connect</button>
+          <button class="btn btn-cyan" id="btn-demo">Use Demo Simulator</button>
+        </div>
+      </div>
+    </details>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>

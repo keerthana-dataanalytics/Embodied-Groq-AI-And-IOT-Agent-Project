@@ -1,0 +1,9 @@
+# Environment & secrets
+.env
+wifi.json
+
+# Runtime caches & Python artifacts
+__pycache__/
+*.py[cod]
+.esp_host_cache
+*.log
